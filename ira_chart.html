@@ -1,0 +1,165 @@
+<div class="chart-card-46b">
+  <div class="chart-header-46b">
+    <h3>Price vs. Utilization Share of 2026 Projected Spend Drops (Linear Scale, $B)</h3>
+    <p>Symmetric decomposition splitting price and volume changes evenly across the two years</p>
+  </div>
+  <div class="chart-canvas-wrap-46b">
+    <canvas id="iraSymDropChart46b"></canvas>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const ctx = document.getElementById('iraSymDropChart46b');
+    if (!ctx || typeof Chart === 'undefined') return;
+
+    const labels = [
+      'Eliquis',
+      'Jardiance',
+      'Farxiga',
+      'Xarelto',
+      'Entresto',
+      'Stelara',
+      'Enbrel Sureclick',
+      'Januvia',
+      'Imbruvica',
+      'Enbrel',
+      'Enbrel Mini',
+      'Fiasp Flextouch',
+      'Fiasp',
+      'Fiasp Penfill',
+      'Fiasp Pumpcart'
+    ];
+
+    // Symmetric price effect ($ Billions)
+    const priceSymB = [
+      -13.5400, -9.8642, -3.4405, -3.9001, -1.4291,
+      -1.6677, -2.3395, -1.2655, -0.8813, -0.5167,
+      -0.1859, -0.1123, -0.0234, -0.0015, -0.0009
+    ];
+
+    // Symmetric volume effect ($ Billions); 0 where claims rose
+    const volSymB = [
+      0, 0, -2.0993, -0.4108, -2.3925,
+      -1.0295, 0, -0.1199, -0.2342, 0,
+      -0.0149, 0, -0.0029, 0, 0
+    ];
+
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Per-Claim Price Drop',
+            data: priceSymB,
+            backgroundColor: '#0284c7',
+            borderRadius: 3
+          },
+          {
+            label: 'Utilization Drop',
+            data: volSymB,
+            backgroundColor: '#d97706',
+            borderRadius: 3
+          }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              boxWidth: 14,
+              font: {
+                family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                size: 12
+              }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function (context) {
+                const v = Number(context.raw);
+                const absVal = Math.abs(v);
+                if (absVal === 0) return `${context.dataset.label}: $0.00B (claims flat/up)`;
+                if (absVal >= 1) return `${context.dataset.label}: -$${absVal.toFixed(2)}B`;
+                return `${context.dataset.label}: -$${(absVal * 1000).toFixed(2)}M`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            stacked: true,
+            title: {
+              display: true,
+              text: 'Spend Reduction ($ Billions, Linear Scale)',
+              font: {
+                family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                size: 12,
+                weight: '600'
+              }
+            },
+            ticks: {
+              callback: function (value) {
+                const v = Number(value);
+                return v === 0 ? '$0B' : '-$' + Math.abs(v) + 'B';
+              }
+            },
+            grid: {
+              color: '#f1f5f9'
+            }
+          },
+          y: {
+            stacked: true,
+            ticks: {
+              font: {
+                family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+                size: 11,
+                weight: '600'
+              },
+              color: '#0f172a'
+            },
+            grid: {
+              display: false
+            }
+          }
+        }
+      }
+    });
+  })();
+</script>
+
+<style>
+  .chart-card-46b {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 2rem 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  .chart-header-46b h3 {
+    margin: 0 0 4px 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .chart-header-46b p {
+    margin: 0 0 16px 0;
+    font-size: 0.85rem;
+    color: #64748b;
+  }
+
+  .chart-canvas-wrap-46b {
+    position: relative;
+    height: 500px;
+    width: 100%;
+  }
+</style>
