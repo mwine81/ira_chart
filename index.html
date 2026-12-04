@@ -1,103 +1,149 @@
 <div class="chart-card-46b">
   <div class="chart-header-46b">
-    <h3>Price vs. Utilization Share of 2026 Projected Spend Drops (Linear Scale, $B)</h3>
-    <p>Symmetric decomposition splitting price and volume changes evenly across the two years</p>
+    <h3>IRA Lines: Utilization Shift vs. Per-Claim Cost Shift</h3>
+    <p>2025 to 2026 projected change across all 18 IRA product lines (bubble area scales with |$ spend change|)</p>
+    <div class="chart-legend-46b">
+      <span class="legend-item-46b">
+        <span class="legend-swatch-46b" style="background: rgba(5, 150, 105, 0.75); border-color: #065f46;"></span>
+        Projected spend decrease
+      </span>
+      <span class="legend-item-46b">
+        <span class="legend-swatch-46b" style="background: rgba(2, 132, 199, 0.78); border-color: #0369a1;"></span>
+        Projected spend increase
+      </span>
+      <span class="legend-item-46b legend-note-46b">
+        Larger bubble = larger dollar spend change
+      </span>
+    </div>
   </div>
   <div class="chart-canvas-wrap-46b">
-    <canvas id="iraSymDropChart46b"></canvas>
+    <canvas id="iraBubbleChart46b"></canvas>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
   (function () {
-    const ctx = document.getElementById('iraSymDropChart46b');
+    const ctx = document.getElementById('iraBubbleChart46b');
     if (!ctx || typeof Chart === 'undefined') return;
 
-    const labels = [
-      'Eliquis',
-      'Jardiance',
-      'Farxiga',
-      'Xarelto',
-      'Entresto',
-      'Stelara',
-      'Enbrel Sureclick',
-      'Januvia',
-      'Imbruvica',
-      'Enbrel',
-      'Enbrel Mini',
-      'Fiasp Flextouch',
-      'Fiasp',
-      'Fiasp Penfill',
-      'Fiasp Pumpcart'
+    const rows = [
+      { name: 'Eliquis', util: 1.47, spc: -55.89, chg: -13.28, s25: 24.05, s26: 10.76 },
+      { name: 'Jardiance', util: 3.66, spc: -64.21, chg: -9.49, s25: 15.09, s26: 5.60 },
+      { name: 'Farxiga', util: -46.93, spc: -66.89, chg: -5.54, s25: 6.72, s26: 1.18 },
+      { name: 'Xarelto', util: -9.11, spc: -62.37, chg: -4.31, s25: 6.55, s26: 2.24 },
+      { name: 'Entresto', util: -91.81, spc: -67.28, chg: -3.82, s25: 3.93, s26: 0.11 },
+      { name: 'Stelara', util: -48.39, spc: -68.17, chg: -2.70, s25: 3.23, s26: 0.53 },
+      { name: 'Enbrel Sureclick', util: 11.82, spc: -70.96, chg: -2.10, s25: 3.11, s26: 1.01 },
+      { name: 'Januvia', util: -8.04, spc: -61.30, chg: -1.39, s25: 2.15, s26: 0.77 },
+      { name: 'Imbruvica', util: -12.42, spc: -39.90, chg: -1.12, s25: 2.36, s26: 1.24 },
+      { name: 'Enbrel', util: 1.19, spc: -70.68, chg: -0.51, s25: 0.73, s26: 0.22 },
+      { name: 'Novolog Flexpen', util: 74.14, spc: -10.04, chg: 0.17, s25: 0.29, s26: 0.46 },
+      { name: 'Enbrel Mini', util: -8.47, spc: -71.06, chg: -0.20, s25: 0.27, s26: 0.07 },
+      { name: 'Fiasp Flextouch', util: 5.39, spc: -72.19, chg: -0.11, s25: 0.15, s26: 0.04 },
+      { name: 'Novolog', util: 51.66, spc: -8.91, chg: 0.03, s25: 0.08, s26: 0.11 },
+      { name: 'Fiasp', util: -12.35, spc: -69.58, chg: -0.03, s25: 0.04, s26: 0.01 },
+      { name: 'Fiasp Penfill', util: 13.79, spc: -69.97, chg: -0.0013, s25: 0.002, s26: 0.0007 },
+      { name: 'Novolog Penfill', util: 35.67, spc: -4.25, chg: 0.0005, s25: 0.0018, s26: 0.0023 },
+      { name: 'Fiasp Pumpcart', util: 90.88, spc: -81.34, chg: -0.0005, s25: 0.0008, s26: 0.0003 }
     ];
 
-    // Symmetric price effect ($ Billions)
-    const priceSymB = [
-      -13.5400, -9.8642, -3.4405, -3.9001, -1.4291,
-      -1.6677, -2.3395, -1.2655, -0.8813, -0.5167,
-      -0.1859, -0.1123, -0.0234, -0.0015, -0.0009
-    ];
+    const points = rows.map((r) => ({
+      x: r.util,
+      y: r.spc,
+      r: Math.max(5, Math.min(28, Math.sqrt(Math.abs(r.chg)) * 7.5)),
+      rawRow: r
+    }));
 
-    // Symmetric volume effect ($ Billions); 0 where claims rose
-    const volSymB = [
-      0, 0, -2.0993, -0.4108, -2.3925,
-      -1.0295, 0, -0.1199, -0.2342, 0,
-      -0.0149, 0, -0.0029, 0, 0
-    ];
+    const bgColors = rows.map((r) =>
+      r.chg < 0 ? 'rgba(5, 150, 105, 0.75)' : 'rgba(2, 132, 199, 0.78)'
+    );
+    const borderColors = rows.map((r) =>
+      r.chg < 0 ? '#065f46' : '#0369a1'
+    );
+
+    const calloutLabels = {
+      'Eliquis': { dx: 18, dy: -8, align: 'left' },
+      'Jardiance': { dx: 20, dy: 8, align: 'left' },
+      'Farxiga': { dx: 12, dy: 14, align: 'left' },
+      'Stelara': { dx: -8, dy: -16, align: 'center' },
+      'Entresto': { dx: 0, dy: 18, align: 'center' },
+      'Xarelto': { dx: -10, dy: -15, align: 'right' },
+      'Enbrel Sureclick': { dx: 12, dy: 13, align: 'left' },
+      'Novolog Flexpen': { dx: 0, dy: 16, align: 'center' },
+      'Novolog': { dx: 8, dy: -12, align: 'left' }
+    };
+
+    const calloutPlugin = {
+      id: 'calloutLabelsPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const meta = chart.getDatasetMeta(0);
+        ctx.save();
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillStyle = '#0f172a';
+        ctx.textBaseline = 'middle';
+
+        meta.data.forEach((el, idx) => {
+          const name = rows[idx].name;
+          if (!calloutLabels[name]) return;
+          const off = calloutLabels[name];
+          ctx.textAlign = off.align || 'left';
+          ctx.fillText(name, el.x + off.dx, el.y + off.dy);
+        });
+        ctx.restore();
+      }
+    };
 
     new Chart(ctx, {
-      type: 'bar',
+      type: 'bubble',
+      plugins: [calloutPlugin],
       data: {
-        labels: labels,
         datasets: [
           {
-            label: 'Per-Claim Price Drop',
-            data: priceSymB,
-            backgroundColor: '#0284c7',
-            borderRadius: 3
-          },
-          {
-            label: 'Utilization Drop',
-            data: volSymB,
-            backgroundColor: '#d97706',
-            borderRadius: 3
+            label: 'IRA Product Line',
+            data: points,
+            backgroundColor: bgColors,
+            borderColor: borderColors,
+            borderWidth: 1.25
           }
         ]
       },
       options: {
-        indexAxis: 'y',
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
           legend: {
-            position: 'top',
-            labels: {
-              boxWidth: 14,
-              font: {
-                family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                size: 12
-              }
-            }
+            display: false
           },
           tooltip: {
             callbacks: {
+              title: function (items) {
+                return items[0].raw.rawRow.name;
+              },
               label: function (context) {
-                const v = Number(context.raw);
-                const absVal = Math.abs(v);
-                if (absVal === 0) return `${context.dataset.label}: $0.00B (claims flat/up)`;
-                if (absVal >= 1) return `${context.dataset.label}: -$${absVal.toFixed(2)}B`;
-                return `${context.dataset.label}: -$${(absVal * 1000).toFixed(2)}M`;
+                const r = context.raw.rawRow;
+                const chgSign = r.chg >= 0 ? '+' : '-';
+                const absChg = Math.abs(r.chg);
+                const chgStr = absChg >= 1
+                  ? `${chgSign}$${absChg.toFixed(2)}B`
+                  : `${chgSign}$${(absChg * 1000).toFixed(1)}M`;
+                return [
+                  `Spend Change: ${chgStr} ($${r.s25.toFixed(2)}B -> $${r.s26.toFixed(2)}B)`,
+                  `Spend / Claim %: ${r.spc > 0 ? '+' : ''}${r.spc.toFixed(2)}%`,
+                  `Claims %: ${r.util > 0 ? '+' : ''}${r.util.toFixed(2)}%`
+                ];
               }
             }
           }
         },
         scales: {
           x: {
-            stacked: true,
+            min: -105,
+            max: 105,
             title: {
               display: true,
-              text: 'Spend Reduction ($ Billions, Linear Scale)',
+              text: 'Utilization (Claims) % Change (2025 to 2026 Projected)',
               font: {
                 family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
                 size: 12,
@@ -105,27 +151,43 @@
               }
             },
             ticks: {
-              callback: function (value) {
-                const v = Number(value);
-                return v === 0 ? '$0B' : '-$' + Math.abs(v) + 'B';
+              callback: function (v) {
+                return (v > 0 ? '+' : '') + v + '%';
               }
             },
             grid: {
-              color: '#f1f5f9'
+              color: function (context) {
+                return Number(context.tick.value) === 0 ? '#64748b' : '#f1f5f9';
+              },
+              lineWidth: function (context) {
+                return Number(context.tick.value) === 0 ? 1.5 : 1;
+              }
             }
           },
           y: {
-            stacked: true,
-            ticks: {
+            min: -95,
+            max: 10,
+            title: {
+              display: true,
+              text: 'Spend per Claim % Change (2025 to 2026 Projected)',
               font: {
                 family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-                size: 11,
+                size: 12,
                 weight: '600'
-              },
-              color: '#0f172a'
+              }
+            },
+            ticks: {
+              callback: function (v) {
+                return (v > 0 ? '+' : '') + v + '%';
+              }
             },
             grid: {
-              display: false
+              color: function (context) {
+                return Number(context.tick.value) === 0 ? '#64748b' : '#f1f5f9';
+              },
+              lineWidth: function (context) {
+                return Number(context.tick.value) === 0 ? 1.5 : 1;
+              }
             }
           }
         }
@@ -152,14 +214,43 @@
   }
 
   .chart-header-46b p {
-    margin: 0 0 16px 0;
+    margin: 0 0 10px 0;
     font-size: 0.85rem;
     color: #64748b;
   }
 
+  .chart-legend-46b {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 14px;
+    font-size: 0.8rem;
+    color: #334155;
+  }
+
+  .legend-item-46b {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-swatch-46b {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1.5px solid transparent;
+  }
+
+  .legend-note-46b {
+    color: #64748b;
+    font-style: italic;
+  }
+
   .chart-canvas-wrap-46b {
     position: relative;
-    height: 500px;
+    height: 460px;
     width: 100%;
   }
 </style>
